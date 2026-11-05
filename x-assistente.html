@@ -21,6 +21,11 @@
   details { margin-top: 1.5rem; color: #555; }
   summary { cursor: pointer; user-select: none; }
   #descartados li { padding: .25rem 0; }
+  #sequencia { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: .5rem 0; }
+  #sequencia button { font-weight: 600; }
+  #proximo { color: #555; }
+  #lista tr:first-child { background: #f2f7ff; }
+  kbd { border: 1px solid #bbb; border-radius: 3px; padding: 0 .3rem; font: 12px ui-monospace, monospace; background: #f6f6f6; }
   button.link { background: none; border: none; color: #1558b0; padding: 0; cursor: pointer; text-decoration: underline; }
 </style>
 
@@ -42,6 +47,12 @@
   <span id="status" role="status"></span>
 </div>
 
+<div id="sequencia" class="linha" hidden>
+  <button type="button" id="abrirProximo">Abrir próximo <kbd>N</kbd></button>
+  <button type="button" id="pularProximo">Pular <kbd>P</kbd></button>
+  <span id="proximo"></span>
+</div>
+
 <div class="rolagem">
   <table id="tabela" hidden>
     <thead><tr><th>Perfil</th><th>Nome</th><th>Bio</th><th></th></tr></thead>
@@ -56,8 +67,10 @@
 
 <p style="margin-top:2rem">
   <small>
+    Para ir rápido: aperte <kbd>N</kbd> para abrir o próximo perfil no X (sempre na mesma aba), siga lá e
+    volte para esta aba; <kbd>P</kbd> pula o perfil sem abrir.
     Não dá para checar aqui a regra dos 30% entre seguidores e seguindo, porque o X não mostra esses
-    números na lista: confira ao abrir o perfil. Quem você abre não aparece de novo.
+    números na lista: confira ao abrir o perfil. Quem você abre ou pula não aparece de novo.
     <button type="button" class="link" id="esquecer">Esquecer perfis já abertos</button>
   </small>
 </p>
@@ -76,12 +89,33 @@ const salvar = () => {
   try { localStorage.setItem(CHAVE, JSON.stringify([...vistos])); } catch { /* sem armazenamento: vale só nesta aba */ }
 };
 
+// Todos os perfis abrem na mesma aba do X, para não acumular abas.
+const abrirNoX = handle => {
+  const aba = window.open(X.urlPerfil(handle), 'perfilX');
+  try { if (aba) aba.opener = null; } catch { /* aba já está no X: o navegador não deixa mexer */ }
+};
+
 let restantes = 0;
-const atualizarStatus = jaVistos => {
+const atualizarStatus = (jaVistos, andando = false) => {
   $('status').textContent = restantes
     ? `${restantes} perfil(s) para seguir${jaVistos ? ` · ${jaVistos} já aberto(s) antes` : ''}.`
-    : 'Nenhum perfil novo passou nas regras.';
+    : andando ? 'Lista concluída.' : 'Nenhum perfil novo passou nas regras.';
+  const proximo = $('lista').rows[0];
+  $('sequencia').hidden = !proximo;
+  $('proximo').textContent = proximo ? `próximo: @${proximo.dataset.handle}` : '';
 };
+
+const abrirProximo = () => $('lista').rows[0]?.abrir();
+const pularProximo = () => $('lista').rows[0]?.pular();
+$('abrirProximo').onclick = abrirProximo;
+$('pularProximo').onclick = pularProximo;
+document.addEventListener('keydown', evento => {
+  if (evento.metaKey || evento.ctrlKey || evento.altKey || evento.repeat) return;
+  if (evento.target.closest('input, textarea, select')) return;
+  const tecla = evento.key.toLowerCase();
+  if (tecla === 'n') { evento.preventDefault(); abrirProximo(); }
+  else if (tecla === 'p') { evento.preventDefault(); pularProximo(); }
+});
 
 $('busca').onsubmit = evento => {
   evento.preventDefault();
@@ -94,14 +128,15 @@ $('filtrar').onclick = () => {
   lista.replaceChildren();
   for (const perfil of aprovados) {
     const tr = document.createElement('tr');
-    // Abriu no X: some da lista e não volta nas próximas buscas.
+    tr.dataset.handle = perfil.handle;
+    // Abriu ou pulou: some da lista e não volta nas próximas buscas.
     const marcarVisto = () => {
       vistos.add(perfil.handle);
       salvar();
       tr.remove();
       restantes--;
       $('tabela').hidden = restantes === 0;
-      atualizarStatus(0);
+      atualizarStatus(0, true);
     };
     const celula = (conteudo, classe) => {
       const td = document.createElement('td');
@@ -111,17 +146,17 @@ $('filtrar').onclick = () => {
     };
     const a = document.createElement('a');
     a.href = X.urlPerfil(perfil.handle);
-    a.target = '_blank';
-    a.rel = 'noopener';
     a.textContent = `@${perfil.handle}`;
-    a.addEventListener('click', marcarVisto);
     const abrir = document.createElement('button');
     abrir.type = 'button';
     abrir.textContent = 'Abrir';
-    abrir.onclick = () => {
-      window.open(X.urlPerfil(perfil.handle), '_blank', 'noopener');
+    tr.abrir = () => {
+      abrirNoX(perfil.handle);
       marcarVisto();
     };
+    tr.pular = marcarVisto;
+    abrir.onclick = tr.abrir;
+    a.addEventListener('click', evento => { evento.preventDefault(); tr.abrir(); });
     const bio = perfil.bio.length > 120 ? perfil.bio.slice(0, 117) + '…' : perfil.bio;
     tr.append(
       celula(a),

@@ -226,8 +226,9 @@ lusófono, com as mesmas expressões de `profile-policy.mjs` (o teste compara as
 A regra dos 30% entre seguidores e seguindo **não** é aplicada, porque o X não mostra
 esses números na lista; o usuário confere ao abrir o perfil.
 
-Clicar num perfil abre `x.com/usuario` numa nova aba e o marca como visto, para não
-voltar nas próximas buscas. A lista de vistos fica no `localStorage`
+Clicar num perfil abre `x.com/usuario` e o marca como visto, para não voltar nas
+próximas buscas. No modo sequência, `N` abre o próximo perfil e `P` pula; os perfis
+abrem sempre na mesma aba do X (`perfilX`), para não acumular abas. A lista de vistos fica no `localStorage`
 (`xAssistente.vistos`). Não há servidor, senha nem token.
 
 A lógica testável fica em `x-assistente.js` (script clássico, funciona abrindo o HTML

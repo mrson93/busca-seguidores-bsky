@@ -112,8 +112,9 @@ canaltabarato, para você seguir **clicando no próprio X**. Busque um termo, co
 Pessoas do X (Cmd/Ctrl+A, Cmd/Ctrl+C), cole e clique em Filtrar. A página descarta quem
 você já segue, conteúdo adulto e perfis que não parecem brasileiros, e mostra os
 brasileiros primeiro. A regra dos 30% entre seguidores e seguindo fica para você conferir
-ao abrir o perfil, porque o X não mostra esses números na lista. Quem você abre não volta
-na próxima busca. A página não acessa o X nem pede senha ou token; abra o arquivo direto
+ao abrir o perfil, porque o X não mostra esses números na lista. Para ir rápido, aperte `N` para abrir o
+próximo perfil no X (sempre na mesma aba) e `P` para pular. Quem você abre ou pula não
+volta na próxima busca. A página não acessa o X nem pede senha ou token; abra o arquivo direto
 no navegador.
 
 O X proíbe seguir em massa por automação e costuma suspender contas que fazem isso,
