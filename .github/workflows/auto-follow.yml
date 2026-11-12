@@ -54,7 +54,7 @@ jobs:
         env:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
-          AUTO_FOLLOW_RATIO_PCT: 30
+          AUTO_FOLLOW_RATIO_PCT: 20
       - name: Salvar histórico de unfollows
         if: always()
         uses: actions/cache/save@v5

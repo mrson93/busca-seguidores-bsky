@@ -25,7 +25,7 @@ interface é `index.html`.
 
 - É identificada pelos Secrets `BSKY_HANDLE` e `BSKY_APP_PASSWORD`.
 - O handle atual informado pelo proprietário é `canaltabarato.com.br`.
-- A rotina principal usa diferença máxima de **30%** entre seguidores e seguindo,
+- A rotina principal usa diferença máxima de **20%** entre seguidores e seguindo,
   configurada no workflow.
 - Há **10 dias de carência** antes de remover alguém que não segue de volta.
 - A limpeza de registros antigos está habilitada.
@@ -97,8 +97,8 @@ Variáveis disponíveis:
 | `AUTO_FOLLOW_SEARCH_TERMS` | vazio | termos separados por vírgula |
 | `AUTO_FOLLOW_STATE_FILE` | `.auto-follow-state.json` | arquivo de estado |
 
-O workflow principal e o workflow da segunda conta sobrescrevem
-`AUTO_FOLLOW_RATIO_PCT=30`.
+O workflow sobrescreve `AUTO_FOLLOW_RATIO_PCT`: 20 na conta principal e 30 na
+segunda conta.
 
 Comandos locais:
 
@@ -223,7 +223,7 @@ as regras do X proíbem isso e a conta corre risco de suspensão. A página
 
 Regras aplicadas: descarta quem você já segue, conteúdo adulto e sinal de outro país
 lusófono, com as mesmas expressões de `profile-policy.mjs` (o teste compara as duas).
-A regra dos 30% entre seguidores e seguindo **não** é aplicada, porque o X não mostra
+A regra dos 20% entre seguidores e seguindo **não** é aplicada, porque o X não mostra
 esses números na lista; o usuário confere ao abrir o perfil.
 
 Clicar num perfil abre `x.com/usuario` e o marca como visto, para não voltar nas
