@@ -1,0 +1,41 @@
+name: Criar starter pack no Bluesky
+
+on:
+  workflow_dispatch:
+    inputs:
+      nome:
+        description: Nome do starter pack (até 50 caracteres)
+        required: true
+      descricao:
+        description: Descrição (até 300 caracteres)
+        required: false
+        default: ''
+      membros:
+        description: Handles separados por vírgula (a própria conta entra sozinha)
+        required: false
+        default: ''
+      criar:
+        description: Criar de verdade (desmarcado = só simulação)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  starter-pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Montar starter pack
+        run: node starter-pack.mjs ${{ inputs.criar && '--execute' || '' }}
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          STARTER_PACK_NAME: ${{ inputs.nome }}
+          STARTER_PACK_DESCRIPTION: ${{ inputs.descricao }}
+          STARTER_PACK_MEMBERS: ${{ inputs.membros }}

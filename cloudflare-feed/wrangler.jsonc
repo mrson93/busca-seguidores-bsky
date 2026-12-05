@@ -1,0 +1,16 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "promocoes-brasil-feed",
+  "main": "src/index.ts",
+  // Precisa de endereço público: o app do Bluesky chama este Worker para montar o feed.
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-08-30",
+  "vars": {
+    // DID da conta canaltabarato.com.br, dona do feed.
+    "FEED_PUBLISHER_DID": "did:plc:z6lntbbf2tjpexkmiwqop3m3",
+    "FEED_RKEY": "promocoes-brasil",
+    "FEED_TERMS": "promoção,promoções,cupom,desconto,oferta,frete grátis"
+  },
+  "observability": { "enabled": true }
+}

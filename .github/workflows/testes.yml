@@ -1,0 +1,37 @@
+name: Testes
+
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Testes sem dependências
+        run: |
+          node test-auto-follow.mjs
+          node test-auto-unfollow.mjs
+          node test-x-assistente.mjs
+          node test-boot.mjs
+          node test-starter-pack.mjs
+      - name: Instalar dependências de desenvolvimento
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+      - name: Workers do Cloudflare
+        run: |
+          pnpm test:scheduler
+          pnpm typecheck:scheduler
+          pnpm test:feed
+          pnpm typecheck:feed

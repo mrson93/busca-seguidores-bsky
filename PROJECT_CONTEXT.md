@@ -27,6 +27,9 @@ interface é `index.html`.
 - O handle atual informado pelo proprietário é `canaltabarato.com.br`.
 - A rotina principal usa diferença máxima de **20%** entre seguidores e seguindo,
   configurada no workflow.
+- Descobre perfis por termos de promoção (`promoção`, `cupom`, `desconto`, `ofertas`,
+  `frete grátis` etc., até 5 páginas por termo) e pelos seguidores ativos de canais de
+  promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS` no workflow).
 - Há **10 dias de carência** antes de remover alguém que não segue de volta.
 - A limpeza de registros antigos está habilitada.
 - Perfis sem post ou repost detectável nos últimos **365 dias** entram na fila de
@@ -84,6 +87,10 @@ Comportamento padrão do código:
 - verifica conteúdo adulto e sinais fortes de país antes de seguir;
 - se a verificação falhar, o perfil é rejeitado (fail closed);
 - registra o resultado em `auto-follow-history.jsonl`, ignorado pelo Git.
+- com `AUTO_FOLLOW_SEED_ACCOUNTS`, também lê seguidores de perfis de referência, um
+  perfil por rodada e até `AUTO_FOLLOW_SEED_PAGES` páginas de 100; só segue quem postou
+  nos últimos `AUTO_FOLLOW_SEED_ACTIVITY_DAYS` dias. A posição na lista de cada perfil
+  fica em `followSeed` no arquivo de estado e só avança em execução real.
 
 Variáveis disponíveis:
 
@@ -96,6 +103,9 @@ Variáveis disponíveis:
 | `AUTO_FOLLOW_MAX_PAGES` | `20` | limite de páginas |
 | `AUTO_FOLLOW_SEARCH_TERMS` | vazio | termos separados por vírgula |
 | `AUTO_FOLLOW_STATE_FILE` | `.auto-follow-state.json` | arquivo de estado |
+| `AUTO_FOLLOW_SEED_ACCOUNTS` | vazio | perfis cujos seguidores entram na busca |
+| `AUTO_FOLLOW_SEED_PAGES` | `3` | páginas de seguidores por rodada (máximo 10) |
+| `AUTO_FOLLOW_SEED_ACTIVITY_DAYS` | `30` | atividade mínima de quem vem dos seguidores |
 
 O workflow sobrescreve `AUTO_FOLLOW_RATIO_PCT`: 20 na conta principal e 30 na
 segunda conta.
@@ -177,7 +187,9 @@ Um sinal brasileiro tem prioridade. Sem evidência suficiente, o perfil fica com
 
 ## 7. Estado, histórico e privacidade
 
-- `.auto-follow-state.json`: estado persistente de perfis removidos e revisões.
+- `.auto-follow-state.json`: estado persistente de perfis removidos e revisões, mais
+  `followSeed` (perfil de referência da vez e cursor da lista de seguidores). O unfollow
+  preserva chaves que não são dele.
 - `.auto-follow-state-secondary.json`: estado equivalente da segunda conta.
 - `auto-follow-history.jsonl`: histórico local de follows.
 - `auto-unfollow-history.jsonl`: histórico local de unfollows.
@@ -234,6 +246,20 @@ abrem sempre na mesma aba do X (`perfilX`), para não acumular abas. A lista de 
 A lógica testável fica em `x-assistente.js` (script clássico, funciona abrindo o HTML
 direto do disco) e é coberta por `test-x-assistente.mjs`.
 
+## 9b. Divulgação: starter pack e feed
+
+- `starter-pack.mjs` cria na conta principal uma lista de referência, os membros e o
+  starter pack. A própria conta entra primeiro; recusa nome repetido e handle
+  inexistente. Rode pelo workflow manual `starter-pack.yml` (padrão: só simulação).
+- `cloudflare-feed/` é o feed generator "Promoções Brasil", um Worker separado do
+  agendador (`workers_dev: true`, porque o Bluesky precisa chamá-lo). Sem banco: a cada
+  pedido busca na busca pública (`api.bsky.app`) posts em português com os termos de
+  `FEED_TERMS`, remove rótulos adultos e pagina pela data do último post. Deploy com
+  `pnpm feed:deploy`.
+- `publish-feed.mjs` publica o registro `app.bsky.feed.generator/promocoes-brasil`
+  apontando para `did:web:<host do Worker>`, só depois de conferir que o Worker
+  responde. Rode pelo workflow manual `publicar-feed.yml` (padrão: só confere).
+
 ## 10. Testes e comandos úteis
 
 ```bash
@@ -241,6 +267,9 @@ npm test                         # teste de boot da interface
 npm run test:auto-follow         # testes do follow
 npm run test:auto-unfollow       # testes do unfollow
 npm run test:x-assistente        # testes do assistente do X
+npm run test:starter-pack        # testes do starter pack e do registro do feed
+pnpm test:feed                   # testes do Worker do feed
+pnpm typecheck:feed              # checagem TypeScript do Worker do feed
 pnpm test:scheduler              # testes do Worker
 pnpm typecheck:scheduler         # checagem TypeScript do Worker
 npm run test:browser             # smoke test opcional em Chromium
@@ -261,6 +290,10 @@ são de desenvolvimento; o pacote publicado continua estático.
 | `profile-policy.mjs` | filtros de conteúdo adulto e país |
 | `prepare-publish.mjs` | criação do pacote público seguro |
 | `.github/workflows/auto-follow.yml` | execução horária das duas contas |
+| `.github/workflows/testes.yml` | roda todos os testes em branches e PRs |
+| `starter-pack.mjs` / `starter-pack.yml` | cria o starter pack (manual) |
+| `cloudflare-feed/` | Worker do feed Promoções Brasil |
+| `publish-feed.mjs` / `publicar-feed.yml` | publica o registro do feed (manual) |
 | `cloudflare-scheduler/src/index.ts` | disparo do workflow via Cloudflare |
 | `wrangler.jsonc` | cron, variáveis e observabilidade do Worker |
 | `config.example.js` | modelo de configuração local, sem segredo |

@@ -165,7 +165,8 @@ const delay = milliseconds => new Promise(resolvePromise => setTimeout(resolvePr
 async function loadState(statePath) {
   try {
     const state = JSON.parse(await readFile(statePath, 'utf8'));
-    return { version: 2, unfollowed: state.unfollowed ?? {}, reviewed: state.reviewed ?? {} };
+    // Mantém campos de outras rotinas, como followSeed do auto-follow.
+    return { ...state, version: 2, unfollowed: state.unfollowed ?? {}, reviewed: state.reviewed ?? {} };
   } catch (error) {
     if (error.code === 'ENOENT') return { version: 2, unfollowed: {}, reviewed: {} };
     throw new Error(`Estado de unfollow inválido: ${error.message}`);

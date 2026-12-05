@@ -7,6 +7,9 @@
     "test:auto-follow": "node test-auto-follow.mjs",
     "test:auto-unfollow": "node test-auto-unfollow.mjs",
     "test:x-assistente": "node test-x-assistente.mjs",
+    "test:starter-pack": "node test-starter-pack.mjs",
+    "starter-pack:dry-run": "node starter-pack.mjs",
+    "feed:publish:dry-run": "node publish-feed.mjs",
     "auto-follow:dry-run": "node auto-follow.mjs",
     "auto-follow": "node auto-follow.mjs --execute",
     "auto-unfollow:dry-run": "node auto-unfollow.mjs",
@@ -16,6 +19,9 @@
     "test:browser": "node test-browser.mjs",
     "test:scheduler": "vitest run cloudflare-scheduler",
     "typecheck:scheduler": "tsc -p cloudflare-scheduler/tsconfig.json",
+    "test:feed": "vitest run cloudflare-feed",
+    "typecheck:feed": "tsc -p cloudflare-feed/tsconfig.json",
+    "feed:deploy": "wrangler deploy -c cloudflare-feed/wrangler.jsonc",
     "prepare:publish": "node prepare-publish.mjs"
   },
   "devDependencies": {

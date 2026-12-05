@@ -1,4 +1,4 @@
-import { appendFile, readFile } from 'node:fs/promises';
+import { appendFile, readFile, rename, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -10,7 +10,9 @@ const HOST = 'https://bsky.social/xrpc/';
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const HISTORY = resolve(ROOT, 'auto-follow-history.jsonl');
 const STATE = resolve(ROOT, '.auto-follow-state.json');
-const DEFAULTS = { windowMinutes: 60, ratioPct: 30, maxFollows: 100, maxPages: 20 };
+const DEFAULTS = {
+  windowMinutes: 60, ratioPct: 30, maxFollows: 100, maxPages: 20, seedPages: 3, seedActivityDays: 30,
+};
 const WAIT = { min: 10000, max: 30000 };
 
 const positive = (value, fallback) => {
@@ -101,7 +103,7 @@ async function hydrateProfiles(fetchFn, token, authors) {
     const data = await requestJson(fetchFn, 'app.bsky.actor.getProfiles', {
       token, params: { actors: authors.slice(index, index + 25).map(author => author.did) },
     });
-    profiles.push(...data.profiles.map(profile => ({ ...profile, matchedAt: matchedAt.get(profile.did) })));
+    profiles.push(...data.profiles.map(profile => ({ ...profile, matchedAt: matchedAt.get(profile.did) ?? '' })));
   }
   return profiles;
 }
@@ -112,10 +114,50 @@ async function inspectProfilePolicy(fetchFn, token, profile) {
     params: { actor: profile.did, limit: 50, filter: 'posts_no_replies' },
   });
   const feed = data.feed ?? [];
+  // Repost conta como atividade pela data do repost, não do post original.
+  const activity = feed
+    .map(item => item.reason?.indexedAt ?? item.post?.indexedAt)
+    .filter(value => value && !Number.isNaN(Date.parse(value)))
+    .sort();
   return {
     adult: detectAdultContent(profile, feed),
     nationality: detectBrazilianProfile(profile, feed),
+    latestActivityAt: activity.at(-1) ?? null,
   };
+}
+
+export const normalizeSeedAccounts = value => [...new Set(
+  (Array.isArray(value) ? value : String(value ?? '').split(','))
+    .map(handle => String(handle).trim().replace(/^@/, '').toLowerCase())
+    .filter(Boolean),
+)];
+
+// Seguidores de perfis do mesmo nicho já mostraram interesse pelo assunto. Cada
+// execução lê algumas páginas de um perfil de referência e guarda onde parou;
+// ao terminar a lista de um perfil, passa para o próximo.
+async function seedFollowers(fetchFn, token, seedAccounts, seedState, pages) {
+  if (!seedAccounts.length) return { authors: [], seed: null, pagesRead: 0 };
+  seedState.cursors ??= {};
+  const index = (Number(seedState.index) || 0) % seedAccounts.length;
+  const seed = seedAccounts[index];
+  let cursor = seedState.cursors[seed] || undefined;
+  const authors = [];
+  let pagesRead = 0;
+  for (let page = 0; page < pages; page++) {
+    const data = await requestJson(fetchFn, 'app.bsky.graph.getFollowers', {
+      token, params: { actor: seed, limit: 100, ...(cursor && { cursor }) },
+    });
+    pagesRead++;
+    authors.push(...(data.followers ?? []).map(follower => ({ ...follower, matchedAt: '', fromSeed: seed })));
+    cursor = data.cursor;
+    if (!cursor || !(data.followers ?? []).length) break;
+  }
+  if (cursor) seedState.cursors[seed] = cursor;
+  else {
+    delete seedState.cursors[seed];
+    seedState.index = (index + 1) % seedAccounts.length;
+  }
+  return { authors, seed, pagesRead };
 }
 
 const follow = (fetchFn, session, did) => requestJson(fetchFn, 'com.atproto.repo.createRecord', {
@@ -143,6 +185,10 @@ export async function runAutomation({
   random = Math.random,
   recordHistory = true,
   excludedDids = new Set(),
+  seedAccounts = [],
+  seedPages = DEFAULTS.seedPages,
+  seedActivityDays = DEFAULTS.seedActivityDays,
+  seedState = {},
 } = {}) {
   if (!account?.handle || !account?.appPassword)
     throw new Error('Conta sem handle ou app password no config.js.');
@@ -152,11 +198,20 @@ export async function runAutomation({
   maxFollows = Math.min(100, Math.floor(positive(maxFollows, DEFAULTS.maxFollows)));
   maxPages = Math.floor(positive(maxPages, DEFAULTS.maxPages));
   searchTerms = normalizeSearchTerms(searchTerms);
+  seedAccounts = normalizeSeedAccounts(seedAccounts);
+  seedPages = Math.min(10, Math.floor(positive(seedPages, DEFAULTS.seedPages)));
+  seedActivityDays = positive(seedActivityDays, DEFAULTS.seedActivityDays);
 
   const session = await login(fetchFn, account);
   const since = new Date(now.getTime() - windowMinutes * 60000).toISOString();
   const search = await recentAuthors(fetchFn, session.accessJwt, { since, maxPages, searchTerms });
-  const profiles = await hydrateProfiles(fetchFn, session.accessJwt, search.authors);
+  const seeds = await seedFollowers(fetchFn, session.accessJwt, seedAccounts, seedState, seedPages);
+  // Quem postou agora vem primeiro; seguidores de perfis de referência entram depois.
+  const searchDids = new Set(search.authors.map(author => author.did));
+  const authors = [...search.authors, ...seeds.authors.filter(author => !searchDids.has(author.did))];
+  const profiles = await hydrateProfiles(fetchFn, session.accessJwt, authors);
+  const fromSeed = new Map(authors.filter(author => author.fromSeed).map(author => [author.did, author.fromSeed]));
+  const activityCutoff = new Date(now.getTime() - seedActivityDays * 86400000).toISOString();
   const eligibleProfiles = profiles
     .filter(profile => profile.did !== session.did)
     .filter(profile => !excludedDids.has(profile.did))
@@ -168,6 +223,7 @@ export async function runAutomation({
   const adultProfilesSkipped = [];
   const nonBrazilianProfilesSkipped = [];
   const adultCheckFailures = [];
+  const inactiveSeedProfilesSkipped = [];
   let profilesCheckedForAdultContent = 0;
   for (const profile of eligibleProfiles) {
     if (candidates.length >= maxFollows) break;
@@ -191,6 +247,12 @@ export async function runAutomation({
         });
         continue;
       }
+      // Seguidor de perfil de referência pode estar parado há meses; só vale quem postou recentemente.
+      if (fromSeed.has(profile.did) &&
+          (!inspection.latestActivityAt || inspection.latestActivityAt < activityCutoff)) {
+        inactiveSeedProfilesSkipped.push({ did: profile.did, handle: profile.handle });
+        continue;
+      }
       candidates.push(profile);
     } catch (error) {
       // Falha fechada: sem conseguir verificar, o perfil não é seguido.
@@ -204,7 +266,7 @@ export async function runAutomation({
     for (const [index, profile] of candidates.entries()) {
       try {
         await follow(fetchFn, session, profile.did);
-        followed.push({ did: profile.did, handle: profile.handle });
+        followed.push({ did: profile.did, handle: profile.handle, fromSeed: fromSeed.get(profile.did) ?? null });
       } catch (error) {
         failures.push({ did: profile.did, handle: profile.handle, error: error.message });
       }
@@ -227,6 +289,11 @@ export async function runAutomation({
     pagesRead: search.pagesRead,
     postsRead: search.postsRead,
     uniqueAuthors: search.authors.length,
+    seedAccount: seeds.seed,
+    seedPagesRead: seeds.pagesRead,
+    seedFollowersRead: seeds.authors.length,
+    inactiveSeedProfilesSkippedCount: inactiveSeedProfilesSkipped.length,
+    followedFromSeedCount: followed.filter(item => item.fromSeed).length,
     profilesCheckedForAdultContent,
     adultProfilesSkipped,
     nonBrazilianProfilesSkipped,
@@ -246,6 +313,24 @@ export async function loadAccounts(configPath = resolve(ROOT, 'config.js')) {
   const sandbox = { window: {} };
   vm.runInNewContext(source, sandbox, { filename: configPath, timeout: 1000 });
   return [sandbox.window.BSKY ?? []].flat().filter(account => account?.handle && account?.appPassword);
+}
+
+// O arquivo de estado é compartilhado com o unfollow; aqui só mexemos em followSeed.
+async function readStateFile(statePath) {
+  try {
+    return JSON.parse(await readFile(statePath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return {};
+    throw new Error(`Estado de unfollow inválido: ${error.message}`);
+  }
+}
+
+async function saveSeedState(statePath, seedState) {
+  const state = await readStateFile(statePath);
+  state.followSeed = seedState;
+  const temporary = statePath + '.tmp';
+  await writeFile(temporary, JSON.stringify(state, null, 2) + '\n', { mode: 0o600 });
+  await rename(temporary, statePath);
 }
 
 export async function loadExcludedDids(statePath = STATE) {
@@ -271,19 +356,25 @@ async function main() {
     ? `A conta @${selectedHandle} não está no config.js.`
     : 'Nenhuma conta configurada no config.js.');
 
+  const statePath = resolve(ROOT, process.env.AUTO_FOLLOW_STATE_FILE || '.auto-follow-state.json');
+  const execute = process.argv.includes('--execute');
+  const seedState = structuredClone((await readStateFile(statePath)).followSeed ?? {});
   const summary = await runAutomation({
     account,
-    execute: process.argv.includes('--execute'),
+    execute,
     windowMinutes: process.env.AUTO_FOLLOW_WINDOW_MINUTES,
     ratioPct: process.env.AUTO_FOLLOW_RATIO_PCT,
     searchTerms: process.env.AUTO_FOLLOW_SEARCH_TERMS,
     maxFollows: process.env.AUTO_FOLLOW_MAX_FOLLOWS,
     maxPages: process.env.AUTO_FOLLOW_MAX_PAGES,
-    excludedDids: await loadExcludedDids(resolve(
-      ROOT,
-      process.env.AUTO_FOLLOW_STATE_FILE || '.auto-follow-state.json',
-    )),
+    seedAccounts: process.env.AUTO_FOLLOW_SEED_ACCOUNTS,
+    seedPages: process.env.AUTO_FOLLOW_SEED_PAGES,
+    seedActivityDays: process.env.AUTO_FOLLOW_SEED_ACTIVITY_DAYS,
+    seedState,
+    excludedDids: await loadExcludedDids(statePath),
   });
+  // Simulação não avança a posição na lista de seguidores dos perfis de referência.
+  if (execute && summary.seedAccount) await saveSeedState(statePath, seedState);
   const {
     account: _account,
     candidates,

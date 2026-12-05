@@ -83,6 +83,12 @@ revisados até 100 follows ainda não avaliados, começando pelos mais antigos; 
 mantidos voltam a ser verificados após 30 dias. Esses limites podem ser ajustados com
 `AUTO_UNFOLLOW_POLICY_SCAN_LIMIT` e `AUTO_UNFOLLOW_POLICY_REVIEW_DAYS`.
 
+Na conta principal, a descoberta usa termos de promoção (`AUTO_FOLLOW_SEARCH_TERMS`) e
+também os seguidores de canais de promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS`): a
+cada rodada lê até 3 páginas de seguidores de um desses perfis, continuando de onde
+parou, e só segue quem postou nos últimos 30 dias (`AUTO_FOLLOW_SEED_PAGES` e
+`AUTO_FOLLOW_SEED_ACTIVITY_DAYS`). As demais regras valem igual.
+
 O workflow também aceita uma segunda conta isolada por meio dos secrets
 `SECONDARY_BSKY_HANDLE` e `SECONDARY_BSKY_APP_PASSWORD`. Ela mantém estado próprio e,
 na configuração atual, procura publicações em português sobre filmes, cinema e séries,
@@ -104,6 +110,19 @@ que o follow automático volte a adicionar quem acabou de ser removido e registr
 progresso da revisão. O estado contém somente DIDs, handles, datas e classificações —
 nunca tokens ou app passwords. Os logs públicos do Actions mostram somente contagens
 agregadas; handles e DIDs processados não são publicados.
+
+## Starter pack e feed "Promoções Brasil"
+
+Dois recursos de divulgação, ambos disparados à mão e em simulação por padrão:
+
+- **Starter pack**: workflow *Criar starter pack no Bluesky* (`starter-pack.mjs`).
+  Informe nome, descrição e handles; a própria conta entra primeiro. Marque *Criar de
+  verdade* só depois de conferir a simulação.
+- **Feed**: o Worker `cloudflare-feed/` responde ao Bluesky com posts recentes em
+  português sobre promoções, cupons e frete grátis, sem banco de dados. Publique o Worker
+  com `pnpm feed:deploy` e depois rode o workflow *Publicar feed Promoções Brasil*
+  (`publish-feed.mjs`) com o endereço `*.workers.dev`; ele confere se o Worker responde
+  antes de publicar o registro do feed na conta.
 
 ## Assistente manual para o X
 
@@ -163,13 +182,17 @@ node test-boot.mjs
 Roda o script real do `index.html` num DOM mínimo, com a rede simulada. Aceita um fuso
 como argumento (`node test-boot.mjs Asia/Tokyo`), porque o filtro de data depende disso.
 
-A lógica do assistente do X tem testes próprios: `node test-x-assistente.mjs`.
+A lógica do assistente do X tem testes próprios: `node test-x-assistente.mjs`. Starter
+pack e registro do feed: `node test-starter-pack.mjs`. O workflow *Testes* roda tudo em
+branches e PRs.
 
 O agendador do Cloudflare tem testes e checagem de tipos próprios:
 
 ```bash
 pnpm test:scheduler
 pnpm typecheck:scheduler
+pnpm test:feed
+pnpm typecheck:feed
 ```
 
 Há também um smoke test opcional em Chromium real:

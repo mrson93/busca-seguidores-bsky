@@ -1,0 +1,31 @@
+name: Publicar feed Promoções Brasil
+
+on:
+  workflow_dispatch:
+    inputs:
+      host:
+        description: Endereço do Worker do feed (ex. promocoes-brasil-feed.SEU-USUARIO.workers.dev)
+        required: true
+      publicar:
+        description: Publicar de verdade (desmarcado = só confere o Worker)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Publicar registro do feed
+        run: node publish-feed.mjs ${{ inputs.publicar && '--execute' || '' }}
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          FEED_HOST: ${{ inputs.host }}

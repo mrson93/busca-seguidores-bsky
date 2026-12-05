@@ -12,8 +12,8 @@ assert.equal(dentroDaProporcao(120, 100, 20), true);
 assert.equal(dentroDaProporcao(79, 100, 20), false);
 assert.equal(dentroDaProporcao(121, 100, 20), false);
 assert.equal(dentroDaProporcao(undefined, 100, 20), false);
-assert.equal(dentroDaProporcao(80, 100), true);
-assert.equal(dentroDaProporcao(79, 100), false);
+assert.equal(dentroDaProporcao(70, 100), true);
+assert.equal(dentroDaProporcao(69, 100), false);
 assert.equal(dentroDaProporcao(70, 100, 30), true);
 assert.equal(dentroDaProporcao(69, 100, 30), false);
 assert.equal(dentroDaProporcao(75, 100, 25), true);
@@ -290,6 +290,68 @@ const paginationMock = ({ endless = false } = {}) => {
   assert.equal(result.adultCheckFailures.length, 1);
   assert.equal(api.calls.some(call => call.path === 'com.atproto.repo.createRecord'), false);
   console.log('ok 11 - falha de verificacao impede follow por seguranca');
+}
+
+{
+  // Seguidores de perfis de referência: só entra quem postou recentemente.
+  const extras = {
+    'did:plc:ativo': { did: 'did:plc:ativo', handle: 'ativo.bsky.social', followersCount: 100, followsCount: 100, viewer: {} },
+    'did:plc:parado': { did: 'did:plc:parado', handle: 'parado.bsky.social', followersCount: 100, followsCount: 100, viewer: {} },
+  };
+  const api = mock();
+  const originalFetch = api.fetchFn;
+  const seguidoresPedidos = [];
+  api.fetchFn = async (input, options) => {
+    const url = new URL(input);
+    const path = url.pathname.split('/').pop();
+    const ok = data => new Response(JSON.stringify(data), { status: 200 });
+    if (path === 'app.bsky.graph.getFollowers') {
+      seguidoresPedidos.push({ actor: url.searchParams.get('actor'), cursor: url.searchParams.get('cursor') });
+      return ok({ followers: [{ did: 'did:plc:ativo' }, { did: 'did:plc:parado' }, { did: 'did:plc:a' }], cursor: 'pag2' });
+    }
+    if (path === 'app.bsky.actor.getProfiles') {
+      const dids = url.searchParams.getAll('actors');
+      return ok({ profiles: dids.map(did => extras[did] ?? profiles[did]).filter(Boolean) });
+    }
+    if (path === 'app.bsky.feed.getAuthorFeed') {
+      const actor = url.searchParams.get('actor');
+      const data = actor === 'did:plc:parado' ? '2026-05-01T00:00:00Z' : '2026-08-29T10:00:00Z';
+      return ok({ feed: [{ post: { indexedAt: data, record: { text: 'oi' } } }] });
+    }
+    return originalFetch(input, options);
+  };
+  const seedState = { index: 0, cursors: {} };
+  const result = await runAutomation({
+    account, now, fetchFn: api.fetchFn, execute: true, sleepFn: async () => {}, recordHistory: false,
+    seedAccounts: '@Ref.bsky.social, outra.bsky.social', seedPages: 1, seedState,
+  });
+  assert.deepEqual(seguidoresPedidos, [{ actor: 'ref.bsky.social', cursor: null }]);
+  assert.equal(result.seedAccount, 'ref.bsky.social');
+  assert.deepEqual(result.followed.map(item => [item.handle, item.fromSeed]),
+    [['a.bsky.social', null], ['ativo.bsky.social', 'ref.bsky.social']]);
+  assert.equal(result.inactiveSeedProfilesSkippedCount, 1);
+  assert.equal(result.followedFromSeedCount, 1);
+  assert.deepEqual(seedState, { index: 0, cursors: { 'ref.bsky.social': 'pag2' } });
+  console.log('ok 12 - segue seguidores ativos de perfis de referencia e guarda a posicao');
+}
+
+{
+  // Quando a lista de seguidores de um perfil acaba, passa para o próximo.
+  const api = mock();
+  const originalFetch = api.fetchFn;
+  api.fetchFn = async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith('/app.bsky.graph.getFollowers'))
+      return new Response(JSON.stringify({ followers: [] }), { status: 200 });
+    return originalFetch(input, options);
+  };
+  const seedState = { index: 1, cursors: { 'b.bsky.social': 'fim' } };
+  await runAutomation({
+    account, now, fetchFn: api.fetchFn, recordHistory: false,
+    seedAccounts: ['a.bsky.social', 'b.bsky.social'], seedState,
+  });
+  assert.deepEqual(seedState, { index: 0, cursors: {} });
+  console.log('ok 13 - avanca para o proximo perfil de referencia ao fim da lista');
 }
 
 console.log('\ntodos passaram');
