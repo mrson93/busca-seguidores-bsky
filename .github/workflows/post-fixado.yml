@@ -1,0 +1,36 @@
+name: Publicar post fixado
+
+on:
+  workflow_dispatch:
+    inputs:
+      texto:
+        description: Texto do post (até 300 caracteres; \n quebra linha; links viram clicáveis)
+        required: true
+      embed:
+        description: Registro at:// para embutir (starter pack, feed, lista ou post), opcional
+        required: false
+        default: ''
+      publicar:
+        description: Publicar e fixar de verdade (desmarcado = só simulação)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Publicar e fixar
+        run: node post-fixado.mjs ${{ inputs.publicar && '--execute' || '' }}
+        env:
+          BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
+          BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
+          POST_TEXT: ${{ inputs.texto }}
+          POST_EMBED_URI: ${{ inputs.embed }}

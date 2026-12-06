@@ -8,6 +8,7 @@
     "test:auto-unfollow": "node test-auto-unfollow.mjs",
     "test:x-assistente": "node test-x-assistente.mjs",
     "test:starter-pack": "node test-starter-pack.mjs",
+    "test:post-fixado": "node test-post-fixado.mjs",
     "starter-pack:dry-run": "node starter-pack.mjs",
     "feed:publish:dry-run": "node publish-feed.mjs",
     "auto-follow:dry-run": "node auto-follow.mjs",

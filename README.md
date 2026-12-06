@@ -123,6 +123,10 @@ Dois recursos de divulgação, ambos disparados à mão e em simulação por pad
   com `pnpm feed:deploy` e depois rode o workflow *Publicar feed Promoções Brasil*
   (`publish-feed.mjs`) com o endereço `*.workers.dev`; ele confere se o Worker responde
   antes de publicar o registro do feed na conta.
+- **Post fixado**: o Bluesky só fixa posts no perfil, não feeds nem starter packs. O
+  workflow *Publicar post fixado* (`post-fixado.mjs`) publica um texto, com links
+  clicáveis e um registro `at://` embutido (por exemplo o starter pack), e o fixa no
+  lugar do anterior.
 
 ## Assistente manual para o X
 

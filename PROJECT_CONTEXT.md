@@ -259,6 +259,12 @@ direto do disco) e é coberta por `test-x-assistente.mjs`.
 - `publish-feed.mjs` publica o registro `app.bsky.feed.generator/promocoes-brasil`
   apontando para `did:web:<host do Worker>`, só depois de conferir que o Worker
   responde. Rode pelo workflow manual `publicar-feed.yml` (padrão: só confere).
+- No ar desde 05/12/2026: Worker `promocoes-brasil-feed.mrson93.workers.dev`, feed
+  `at://did:plc:z6lntbbf2tjpexkmiwqop3m3/app.bsky.feed.generator/promocoes-brasil` e
+  starter pack "Promoções e cupons" (`.../app.bsky.graph.starterpack/3n3w3enhx5i2m`,
+  só com a própria conta).
+- `post-fixado.mjs` / `post-fixado.yml` publicam um post (links clicáveis, registro
+  embutido opcional) e o fixam no perfil com `swapRecord`, preservando o resto do perfil.
 
 ## 10. Testes e comandos úteis
 

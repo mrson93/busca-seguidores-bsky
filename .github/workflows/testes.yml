@@ -25,6 +25,7 @@ jobs:
           node test-x-assistente.mjs
           node test-boot.mjs
           node test-starter-pack.mjs
+          node test-post-fixado.mjs
       - name: Instalar dependências de desenvolvimento
         run: |
           corepack enable
