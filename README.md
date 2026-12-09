@@ -83,9 +83,8 @@ revisados até 100 follows ainda não avaliados, começando pelos mais antigos; 
 mantidos voltam a ser verificados após 30 dias. Esses limites podem ser ajustados com
 `AUTO_UNFOLLOW_POLICY_SCAN_LIMIT` e `AUTO_UNFOLLOW_POLICY_REVIEW_DAYS`.
 
-Na conta principal, a descoberta usa termos de promoção (`AUTO_FOLLOW_SEARCH_TERMS`) e
-também os seguidores de canais de promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS`): a
-cada rodada lê até 3 páginas de seguidores de um desses perfis, continuando de onde
+Na conta principal, a descoberta usa a busca ampla em português e também os seguidores
+de canais de promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS`): a cada rodada lê até 3 páginas de seguidores de um desses perfis, continuando de onde
 parou, e só segue quem postou nos últimos 30 dias (`AUTO_FOLLOW_SEED_PAGES` e
 `AUTO_FOLLOW_SEED_ACTIVITY_DAYS`). As demais regras valem igual.
 

@@ -55,8 +55,6 @@ jobs:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           AUTO_FOLLOW_RATIO_PCT: 20
-          AUTO_FOLLOW_SEARCH_TERMS: promoção,promoções,promo,cupom,desconto,oferta,ofertas,frete grátis,achadinhos,barato
-          AUTO_FOLLOW_MAX_PAGES: 5
           # Seguidores ativos de canais de promoção parecidos; um perfil por vez, continuando de onde parou.
           AUTO_FOLLOW_SEED_ACCOUNTS: mlkpobre.bsky.social,queropromocoes.bsky.social,coelhapromos.bsky.social,caramelopromo.bsky.social,xetdaspromocoes.bsky.social,doguinhopromo.bsky.social,burrosgeniais.bsky.social,gatunopromos.bsky.social,promozap.bsky.social
           AUTO_FOLLOW_SEED_PAGES: 3

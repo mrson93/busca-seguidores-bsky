@@ -27,9 +27,10 @@ interface é `index.html`.
 - O handle atual informado pelo proprietário é `canaltabarato.com.br`.
 - A rotina principal usa diferença máxima de **20%** entre seguidores e seguindo,
   configurada no workflow.
-- Descobre perfis por termos de promoção (`promoção`, `cupom`, `desconto`, `ofertas`,
-  `frete grátis` etc., até 5 páginas por termo) e pelos seguidores ativos de canais de
-  promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS` no workflow).
+- Descobre perfis pela busca ampla de posts em português e pelos seguidores ativos de
+  canais de promoção parecidos (`AUTO_FOLLOW_SEED_ACCOUNTS` no workflow). Os termos de
+  promoção foram testados de 05 a 08/12/2026 e retirados: os autores encontrados por
+  rodada caíram de ~825 para ~57 e os follows de ~60 para ~20 por dia.
 - Há **10 dias de carência** antes de remover alguém que não segue de volta.
 - A limpeza de registros antigos está habilitada.
 - Perfis sem post ou repost detectável nos últimos **365 dias** entram na fila de
