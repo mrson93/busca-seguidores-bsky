@@ -19,9 +19,10 @@ e deixar de seguir na própria lista, individualmente ou em massa.
 ## Follow automático periódico
 
 O `auto-follow.mjs` procura posts marcados como português nos últimos 60 minutos,
-mantém apenas perfis cujos seguidores estejam dentro de 20% (30% na segunda conta) da quantidade de contas
-que seguem e limita cada execução a 100 follows. A própria conta, perfis já seguidos e
-perfis bloqueados ficam de fora. Entre cada follow há uma pausa aleatória de 10 a 30
+mantém perfis que seguem pelo menos tantas contas quanto têm de seguidores; quem tem
+mais seguidores do que seguindo só entra se a diferença for de até 20% (30% na segunda
+conta) da quantidade de contas que segue. Cada execução faz no máximo 100 follows. A
+própria conta, perfis já seguidos e perfis bloqueados ficam de fora. Entre cada follow há uma pausa aleatória de 10 a 30
 segundos para reduzir o risco de limite da API. A busca percorre as páginas até chegar
 ao início da janela de 60 minutos, com um teto de segurança de 20 páginas.
 
@@ -92,7 +93,7 @@ nas duas contas.
 O workflow também aceita uma segunda conta isolada por meio dos secrets
 `SECONDARY_BSKY_HANDLE` e `SECONDARY_BSKY_APP_PASSWORD`. Ela mantém estado próprio e,
 na configuração atual, procura publicações em português sobre filmes, cinema e séries,
-com diferença máxima de 30% entre seguidores e seguindo, e também respeita dez dias
+com no máximo 30% a mais de seguidores do que de seguindo, e também respeita dez dias
 de carência antes do unfollow por falta de reciprocidade e limpa registros antigos de
 follow, como a conta principal. Se esses secrets estiverem
 ausentes, a segunda rotina é ignorada sem afetar a conta principal.

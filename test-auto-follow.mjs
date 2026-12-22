@@ -7,25 +7,28 @@ import {
 } from './auto-follow.mjs';
 import { detectBrazilianProfile } from './profile-policy.mjs';
 
-assert.equal(dentroDaProporcao(80, 100, 20), true);
+// Seguindo maior ou igual a seguidores: passa sem olhar a proporção.
+assert.equal(dentroDaProporcao(100, 100, 20), true);
+assert.equal(dentroDaProporcao(79, 100, 20), true);
+assert.equal(dentroDaProporcao(0, 100, 20), true);
+// Seguidores maior que seguindo: precisa ficar dentro da proporção.
 assert.equal(dentroDaProporcao(120, 100, 20), true);
-assert.equal(dentroDaProporcao(79, 100, 20), false);
 assert.equal(dentroDaProporcao(121, 100, 20), false);
+assert.equal(dentroDaProporcao(130, 100), true);
+assert.equal(dentroDaProporcao(131, 100), false);
+assert.equal(dentroDaProporcao(125, 100, 25), true);
+assert.equal(dentroDaProporcao(126, 100, 25), false);
+assert.equal(dentroDaProporcao(1, 0, 20), false);
 assert.equal(dentroDaProporcao(undefined, 100, 20), false);
-assert.equal(dentroDaProporcao(70, 100), true);
-assert.equal(dentroDaProporcao(69, 100), false);
-assert.equal(dentroDaProporcao(70, 100, 30), true);
-assert.equal(dentroDaProporcao(69, 100, 30), false);
-assert.equal(dentroDaProporcao(75, 100, 25), true);
-assert.equal(dentroDaProporcao(74, 100, 25), false);
+assert.equal(dentroDaProporcao(100, undefined, 20), false);
 assert.deepEqual(normalizeSearchTerms('filme, série, filme'), ['filme', 'série']);
-console.log('ok 1 - proporcao configurada inclui os limites e rejeita contagens ausentes');
+console.log('ok 1 - proporcao so limita quem tem mais seguidores, inclui os limites e rejeita contagens ausentes');
 
 const profiles = {
   'did:plc:a': { did: 'did:plc:a', handle: 'a.bsky.social', followersCount: 90, followsCount: 100, viewer: {} },
   'did:plc:b': { did: 'did:plc:b', handle: 'b.bsky.social', followersCount: 120, followsCount: 100,
     viewer: { following: 'at://me/app.bsky.graph.follow/b' } },
-  'did:plc:c': { did: 'did:plc:c', handle: 'c.bsky.social', followersCount: 10, followsCount: 100, viewer: {} },
+  'did:plc:c': { did: 'did:plc:c', handle: 'c.bsky.social', followersCount: 200, followsCount: 100, viewer: {} },
   'did:plc:d': { did: 'did:plc:d', handle: 'd.bsky.social', followersCount: 100, followsCount: 100,
     viewer: { blockedBy: true } },
 };

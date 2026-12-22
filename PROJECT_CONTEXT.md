@@ -25,8 +25,8 @@ interface é `index.html`.
 
 - É identificada pelos Secrets `BSKY_HANDLE` e `BSKY_APP_PASSWORD`.
 - O handle atual informado pelo proprietário é `canaltabarato.com.br`.
-- A rotina principal usa diferença máxima de **20%** entre seguidores e seguindo,
-  configurada no workflow.
+- A rotina principal aceita no máximo **20%** a mais de seguidores do que de seguindo,
+  configurado no workflow; quem segue mais do que é seguido passa direto.
 - Descobre perfis pela busca ampla de posts em português. Os termos de promoção foram
   testados de 05 a 08/12/2026 e retirados: os autores encontrados por rodada caíram de
   ~825 para ~57 e os follows de ~60 para ~20 por dia.
@@ -83,7 +83,9 @@ Comportamento padrão do código:
 - pagina a busca até 20 páginas;
 - consolida autores repetidos e ordena pelo post mais recente;
 - exclui a própria conta, perfis já seguidos, bloqueados e bloqueadores;
-- aceita apenas perfis dentro da proporção configurada entre seguidores e seguindo;
+- aceita direto quem segue tantas contas quanto tem de seguidores, ou mais; quem tem
+  mais seguidores do que seguindo precisa ficar dentro da proporção configurada (desde
+  22/12/2026; antes a proporção valia para os dois lados);
 - segue até 100 perfis por execução (padrão do código, usado pelas duas contas;
   também é a trava máxima);
 - espera aleatoriamente de 10 a 30 segundos entre follows;
@@ -101,7 +103,7 @@ Variáveis disponíveis:
 |---|---:|---|
 | `AUTO_FOLLOW_HANDLE` | primeira conta | escolhe uma conta local específica |
 | `AUTO_FOLLOW_WINDOW_MINUTES` | `60` | janela de busca |
-| `AUTO_FOLLOW_RATIO_PCT` | `30` | diferença máxima seguidores/seguindo |
+| `AUTO_FOLLOW_RATIO_PCT` | `30` | quanto os seguidores podem passar do seguindo |
 | `AUTO_FOLLOW_MAX_FOLLOWS` | `100` | limite de follows (máximo 100) |
 | `AUTO_FOLLOW_MAX_PAGES` | `20` | limite de páginas |
 | `AUTO_FOLLOW_SEARCH_TERMS` | vazio | termos separados por vírgula |

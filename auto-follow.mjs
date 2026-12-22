@@ -26,9 +26,11 @@ export const normalizeSearchTerms = value => [...new Set(
     .filter(Boolean),
 )].slice(0, 10);
 
+// Quem segue mais do que é seguido passa direto; o limite só vale para quem tem mais
+// seguidores do que seguindo.
 export const dentroDaProporcao = (followers, follows, ratioPct = DEFAULTS.ratioPct) =>
   Number.isFinite(followers) && Number.isFinite(follows) &&
-  Math.abs(followers - follows) <= follows * ratioPct / 100;
+  (followers <= follows || followers - follows <= follows * ratioPct / 100);
 
 const requestJson = async (fetchFn, path, { params, body, token } = {}) => {
   const url = new URL(path, HOST);
