@@ -55,9 +55,6 @@ jobs:
           BSKY_HANDLE: ${{ secrets.BSKY_HANDLE }}
           BSKY_APP_PASSWORD: ${{ secrets.BSKY_APP_PASSWORD }}
           AUTO_FOLLOW_RATIO_PCT: 20
-          # Seguidores ativos de canais de promoção parecidos; um perfil por vez, continuando de onde parou.
-          AUTO_FOLLOW_SEED_ACCOUNTS: mlkpobre.bsky.social,queropromocoes.bsky.social,coelhapromos.bsky.social,caramelopromo.bsky.social,xetdaspromocoes.bsky.social,doguinhopromo.bsky.social,burrosgeniais.bsky.social,gatunopromos.bsky.social,promozap.bsky.social
-          AUTO_FOLLOW_SEED_PAGES: 3
       - name: Salvar histórico de unfollows
         if: always()
         uses: actions/cache/save@v5
